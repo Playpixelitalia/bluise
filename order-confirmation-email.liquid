@@ -1,0 +1,258 @@
+{% comment %}
+  Email template for order confirmation with SKU display
+  This can be used in Shopify Admin > Settings > Notifications > Order confirmation
+{% endcomment %}
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conferma Ordine</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    .header {
+      text-align: center;
+      border-bottom: 2px solid #007cba;
+      padding-bottom: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .order-info {
+      background-color: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 30px;
+    }
+    
+    .order-number {
+      font-size: 1.2em;
+      font-weight: bold;
+      color: #007cba;
+    }
+    
+    .order-date {
+      color: #666;
+      font-size: 0.9em;
+    }
+    
+    .products-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+    }
+    
+    .products-table th,
+    .products-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+    
+    .products-table th {
+      background-color: #f8f9fa;
+      font-weight: bold;
+      color: #333;
+    }
+    
+    .product-name {
+      font-weight: bold;
+    }
+    
+    .product-variant {
+      color: #666;
+      font-size: 0.9em;
+      margin-top: 5px;
+    }
+    
+    .sku {
+      font-family: 'Courier New', monospace;
+      background-color: #f8f9fa;
+      padding: 4px 8px;
+      border-radius: 3px;
+      font-size: 0.85em;
+      color: #666;
+      border: 1px solid #e9ecef;
+    }
+    
+    .quantity {
+      text-align: center;
+      font-weight: bold;
+    }
+    
+    .price {
+      text-align: right;
+      font-weight: bold;
+    }
+    
+    .order-summary {
+      background-color: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 30px;
+    }
+    
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    
+    .summary-row.total {
+      font-weight: bold;
+      font-size: 1.1em;
+      border-top: 1px solid #ddd;
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    
+    .footer {
+      margin-top: 40px;
+      text-align: center;
+      color: #666;
+      font-size: 0.9em;
+    }
+    
+    @media (max-width: 600px) {
+      body {
+        padding: 10px;
+      }
+      
+      .products-table {
+        font-size: 0.9em;
+      }
+      
+      .products-table th,
+      .products-table td {
+        padding: 8px 6px;
+      }
+      
+      .sku {
+        font-size: 0.8em;
+        padding: 3px 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Grazie per il tuo ordine!</h1>
+    <p>Il tuo ordine è stato confermato e verrà elaborato al più presto.</p>
+  </div>
+  
+  <div class="order-info">
+    <div class="order-number">Ordine #{{ order.name }}</div>
+    <div class="order-date">Data: {{ order.created_at | date: "%d/%m/%Y alle %H:%M" }}</div>
+  </div>
+  
+  <h2>Prodotti ordinati:</h2>
+  
+  <table class="products-table">
+    <thead>
+      <tr>
+        <th>Prodotto</th>
+        <th>SKU</th>
+        <th>Quantità</th>
+        <th>Prezzo</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in line_items %}
+        <tr>
+          <td>
+            <div class="product-name">{{ line.title }}</div>
+            {% if line.variant.title != 'Default Title' %}
+              <div class="product-variant">{{ line.variant.title }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if line.sku != blank %}
+              <span class="sku">{{ line.sku }}</span>
+            {% else %}
+              <span class="sku" style="color: #999; font-style: italic;">-</span>
+            {% endif %}
+          </td>
+          <td class="quantity">{{ line.quantity }}</td>
+          <td class="price">{{ line.final_line_price | money }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  
+  <div class="order-summary">
+    <h3>Riepilogo ordine</h3>
+    
+    <div class="summary-row">
+      <span>Subtotale:</span>
+      <span>{{ subtotal_price | money }}</span>
+    </div>
+    
+    {% if total_discounts > 0 %}
+      <div class="summary-row">
+        <span>Sconti:</span>
+        <span>-{{ total_discounts | money }}</span>
+      </div>
+    {% endif %}
+    
+    {% if shipping_price > 0 %}
+      <div class="summary-row">
+        <span>Spedizione:</span>
+        <span>{{ shipping_price | money }}</span>
+      </div>
+    {% endif %}
+    
+    {% if total_tax > 0 %}
+      <div class="summary-row">
+        <span>Tasse:</span>
+        <span>{{ total_tax | money }}</span>
+      </div>
+    {% endif %}
+    
+    <div class="summary-row total">
+      <span>Totale:</span>
+      <span>{{ total_price | money }}</span>
+    </div>
+  </div>
+  
+  {% if shipping_address %}
+    <div style="margin-top: 30px;">
+      <h3>Indirizzo di spedizione:</h3>
+      <p>
+        {{ shipping_address.name }}<br>
+        {% if shipping_address.company %}{{ shipping_address.company }}<br>{% endif %}
+        {{ shipping_address.address1 }}<br>
+        {% if shipping_address.address2 %}{{ shipping_address.address2 }}<br>{% endif %}
+        {{ shipping_address.city }}, {{ shipping_address.province_code }} {{ shipping_address.zip }}<br>
+        {{ shipping_address.country }}
+      </p>
+    </div>
+  {% endif %}
+  
+  {% if billing_address %}
+    <div style="margin-top: 30px;">
+      <h3>Indirizzo di fatturazione:</h3>
+      <p>
+        {{ billing_address.name }}<br>
+        {% if billing_address.company %}{{ billing_address.company }}<br>{% endif %}
+        {{ billing_address.address1 }}<br>
+        {% if billing_address.address2 %}{{ billing_address.address2 }}<br>{% endif %}
+        {{ billing_address.city }}, {{ billing_address.province_code }} {{ billing_address.zip }}<br>
+        {{ billing_address.country }}
+      </p>
+    </div>
+  {% endif %}
+  
+  <div class="footer">
+    <p>Se hai domande sul tuo ordine, non esitare a contattarci.</p>
+    <p>Grazie per aver scelto {{ shop.name }}!</p>
+  </div>
+</body>
+</html>

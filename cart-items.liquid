@@ -1,0 +1,391 @@
+{%- comment -%}theme-check-disable NestedSnippet{%- endcomment -%}
+{{ 'cart-items.css' | asset_url | stylesheet_tag }}
+
+{%- if cart != empty -%}
+  <link rel="stylesheet" id="cart-summary-css" href="{{ 'cart-summary.css' | asset_url }}">
+{%- endif -%}
+
+{%- if section.settings.show_vendor -%}
+  {%- assign has_vendor = true -%}
+{%- endif -%}
+
+<div class="page-width{% if cart == empty %} is-empty{% endif %}" id="main-cart-items" data-id="{{ section.id }}">
+  <div class="cart__items">
+    {%- if cart != empty -%}
+      <div class="js-contents">
+        <table class="cart-items">
+          <caption class="visually-hidden">{{ 'sections.cart.cart' | t }}</caption>
+          <thead>
+            <tr>
+              <th colspan="2" scope="col">{{ 'templates.cart.headings.product' | t }}</th>
+              <th class="medium-hide large-up-hide" colspan="1" scope="col">{{ 'templates.cart.headings.quantity' | t }}</th>
+              <th class="cart-items__table--wide small-hide" scope="col">{{ 'templates.cart.headings.quantity' | t }}</th>
+              <th class="small-hide text-right" scope="col">{{ 'templates.cart.headings.total' | t }}</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {%- for item in cart.items -%}
+              <tr class="cart-items__row h-100" id="CartItem-{{ item.index | plus: 1 }}">
+                <td class="cart-items__media">
+                  {% if item.image %}
+                    {% comment %} Leave empty space due to a:empty CSS display: none rule {% endcomment %}
+                    <a href="{{ item.url }}" class="cart-item__link" aria-hidden="true" tabindex="-1"> </a>
+                    <div class="cart-items__img">
+                      <img
+                        srcset="{%- if item.image.width >= 165 -%}{{ item.image | image_url: width: 165 }} 165w,{%- endif -%}
+                          {%- if item.image.width >= 360 -%}{{ item.image | image_url: width: 360 }} 360w,{%- endif -%}
+                          {%- if item.image.width >= 535 -%}{{ item.image | image_url: width: 535 }} 535w,{%- endif -%}
+                          {%- if item.image.width >= 750 -%}{{ item.image | image_url: width: 750 }} 750w,{%- endif -%}
+                          {%- if item.image.width >= 1070 -%}{{ item.image | image_url: width: 1070 }} 1070w,{%- endif -%}
+                          {%- if item.image.width >= 1500 -%}{{ item.image | image_url: width: 1500 }} 1500w,{%- endif -%}
+                          {{ item.image | image_url }} {{ item.image.width }}w"
+                        src="{{ item.image | image_url: width: 535 }}"
+                        sizes="(min-width: 1100px) 535px, (min-width: 990px) calc((100vw - 130px) / 2), calc((100vw - 50px) / 2)"
+                        alt="{{ item.image.alt | escape }}"
+                        loading="lazy"
+                        class="motion-reduce"
+                        width="{{ item.image.width }}"
+                        height="{{ item.image.height }}"
+                      >
+                    </div>
+                  {% endif %}
+                </td>
+
+                <td class="cart-items__details">
+                  <a href="{{ item.url }}" class="cart-item__name break word">{{ item.product.title | escape }}</a>
+
+                  {%- if item.product.has_only_default_variant == false or item.properties.size != 0 -%}
+                    <div>
+                      {%- if item.product.has_only_default_variant == false -%}
+                        <div class="product-option">
+                          <span class="visually-hidden">{{ 'products.product.quantity' | t }}</span>
+                          <dl>
+                            {%- for option in item.options_with_values -%}
+                              <div class="product-option__text">
+                                <dt>{{ option.name }}: </dt>
+                                <dd>{{ option.value }}</dd>
+                              </div>
+                            {%- endfor -%}
+                          </dl>
+                        </div>
+                      {%- endif -%}
+
+                      {%- for property in item.properties -%}
+                        {%- assign property_first_char = property.first | slice: 0 -%}
+                        {%- if property.last != blank and property_first_char != '_' -%}
+                          <div class="product-option">
+                            <dt>{{ property.first }}: </dt>
+                            <dd>
+                              {%- if property.last contains '/uploads/' -%}
+                                <a href="{{ property.last }}">{{ property.last | split: '/' | last }}</a>
+                              {%- else -%}
+                                {{ property.last }}
+                              {%- endif -%}
+                            </dd>
+                          </div>
+                        {%- endif -%}
+                      {%- endfor -%}
+                    </div>
+                  {%- endif -%}
+
+                  <!-- SKU Display -->
+                  {%- if item.sku != blank -%}
+                    <div class="cart-item__sku">
+                      <small class="text-muted">SKU: {{ item.sku }}</small>
+                    </div>
+                  {%- endif -%}
+
+                  <p class="product-option">{{ 'templates.cart.quantity' | t }}: {{ item.quantity }}</p>
+
+                  <div class="cart-item__error" id="Line-item-error-{{ item.index | plus: 1 }}" role="alert">
+                    <small class="cart-item__error-text"></small>
+                    <svg aria-hidden="true" focusable="false" class="icon icon-error" viewBox="0 0 13 13">
+                      <circle cx="6.5" cy="6.49049" r="6.5"/>
+                      <path d="m5.87413 3.52832h.45161c.25584 0 .45163.19578.45163.45162 0 .25584-.19578.45163-.45163.45163h-.45161c-.25584 0-.45162-.19578-.45162-.45163 0-.25584.19578-.45162.45162-.45162z"/>
+                      <path d="m10.781 8.3072h-.44823c-.25584 0-.45163.1958-.45163.4516 0 .2559.19578.4517.45163.4517h.44823c.25584 0 .45163-.1958.45163-.4517 0-.2558-.19578-.4516-.45163-.4516z"/>
+                      <path d="m8.9341 12.5c.25584 0 .45163-.1958.45163-.4516h-.90326c0 .2558.19578.4516.45163.4516z"/>
+                      <path d="m5.01953 9.5c.25584 0 .45162-.1958.45162-.4516h-.45162c0 .2558.19578.4516.45162.4516z"/>
+                      <path d="m3.07617 7.92368c.25584 0 .45163-.19578.45163-.45162 0-.25584-.19578-.45162-.45163-.45162s-.45162.19578-.45162.45162c0 .25584.19578.45162.45162.45162z"/>
+                      <path d="m1.17383 12.1467c.25584 0 .45163-.1958.45163-.4516h-.45162c0 .2558.19578.4516.45162.4516z"/>
+                      <path d="m8.93408 1.85327c-.25584 0-.45163.19578-.45163.45162 0 .25584.19578.45162.45163.45162s.45162-.19578.45162-.45162c0-.25584-.19578-.45162-.45162-.45162z"/>
+                      <path d="m1.17383 5.17332c-.25584 0-.45162.19578-.45162.45162 0 .25584.19578.45162.45162.45162s.45162-.19578.45162-.45162c0-.25584-.19578-.45162-.45162-.45162z"/>
+                      <path d="m3.07617 5.17332c-.25584 0-.45163.19578-.45163.45162 0 .25584.19578.45162.45163.45162s.45162-.19578.45162-.45162c0-.25584-.19578-.45162-.45162-.45162z"/>
+                      <path d="m10.781 1.14668c.25584 0 .45163-.19578.45163-.45162 0-.25584-.19578-.45162-.45163-.45162s-.45163.19578-.45163.45162c0 .25584.19578.45162.45163.45162z"/>
+                      <path d="m1.17383 1.14668c-.25584 0-.45162.19578-.45162.45162 0 .25584.19578.45162.45162.45162s.45162-.19578.45162-.45162c0-.25584-.19578-.45162-.45162-.45162z"/>
+                    </svg>
+                  </div>
+                </td>
+
+                <td class="medium-hide large-up-hide">
+                  <quantity-input class="quantity">
+                    <button class="quantity__button no-js-hidden" name="minus" type="button">
+                      <span class="visually-hidden">{{ 'products.product.quantity.decrease' | t: product: item.product.title | escape }}</span>
+                      {% render 'icon-minus' %}
+                    </button>
+                    <input
+                      class="quantity__input"
+                      data-quantity-variant-id="{{ item.variant.id }}"
+                      type="number"
+                      name="updates[]"
+                      value="{{ item.quantity }}"
+                      {% # theme-check-disable %}
+                      data-cart-quantity="{{ cart | item_count_for_variant: item.variant.id }}"
+                      data-cart-quantity--{{ item.variant.id }}="{{ cart | item_count_for_variant: item.variant.id }}"
+                      min="{{ item.variant.quantity_rule.min }}"
+                      {% if item.variant.quantity_rule.max != null %}
+                        max="{{ item.variant.quantity_rule.max }}"
+                      {% endif %}
+                      step="{{ item.variant.quantity_rule.increment }}"
+                      {% # theme-check-enable %}
+                      aria-label="{{ 'products.product.quantity.input_label' | t: product: item.product.title | escape }}"
+                      id="Quantity-{{ item.index | plus: 1 }}"
+                      data-index="{{ item.index | plus: 1 }}"
+                    >
+                    <button class="quantity__button no-js-hidden" name="plus" type="button">
+                      <span class="visually-hidden">{{ 'products.product.quantity.increase' | t: product: item.product.title | escape }}</span>
+                      {% render 'icon-plus' %}
+                    </button>
+                  </quantity-input>
+
+                  <div class="cart-item__totals right small-hide">
+                    <div class="loading-overlay hidden">
+                      <div class="loading-overlay__spinner">
+                        <svg
+                          aria-hidden="true"
+                          focusable="false"
+                          class="spinner"
+                          viewBox="0 0 66 66"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <circle class="path" fill="none" stroke-width="6" cx="33" cy="33" r="30"></circle>
+                        </svg>
+                      </div>
+                    </div>
+
+                    <div class="cart-items__table">
+                      <div class="js" role="status">
+                        <p class="visually-hidden" id="Cart-live-region-text" aria-live="polite" role="status"></p>
+                      </div>
+                    </div>
+
+                    <div class="cart-items__table">
+                      <span class="visually-hidden">{{ 'templates.cart.cart_page_total' | t }}</span>
+                      <div class="cart-item__price-wrapper">
+                        {%- if item.original_price != item.final_price -%}
+                          <dl class="cart-item__discounted-prices">
+                            <dt class="visually-hidden">
+                              {{ 'products.product.regular_price' | t }}
+                            </dt>
+                            <dd>
+                              <s class="cart-item__old-price price price--end">
+                                {{ item.original_price | money }}
+                              </s>
+                            </dd>
+                            <dt class="visually-hidden">
+                              {{ 'products.product.sale_price' | t }}
+                            </dt>
+                            <dd class="price price--end">
+                              {{ item.final_price | money }}
+                            </dd>
+                          </dl>
+                        {%- else -%}
+                          <span class="price price--end">
+                            {{ item.original_price | money }}
+                          </span>
+                        {%- endif -%}
+
+                        {%- if item.unit_price_measurement -%}
+                          <div class="unit-price caption">
+                            <span class="visually-hidden">{{ 'products.product.unit_price_label' | t }}</span>
+                            {{- item.unit_price | money -}}
+                            <span aria-hidden="true">/</span>
+                            <span class="visually-hidden">&nbsp;{{ 'accessibility.unit_price_separator' | t }}&nbsp;</span>
+                            {%- if item.unit_price_measurement.reference_value != 1 -%}
+                              {{- item.unit_price_measurement.reference_value -}}
+                            {%- endif -%}
+                            {{ item.unit_price_measurement.reference_unit }}
+                          </div>
+                        {%- endif -%}
+                      </div>
+                    </div>
+                  </div>
+
+                  <cart-remove-button id="Remove-{{ item.index | plus: 1 }}" data-index="{{ item.index | plus: 1 }}">
+                    <a href="{{ item.url_to_remove }}" class="button button--tertiary" aria-label="{{ 'sections.cart.remove_title' | t: title: item.title }}">
+                      {% render 'icon-remove' %}
+                    </a>
+                  </cart-remove-button>
+                </td>
+
+                <td class="cart-items__table--wide small-hide">
+                  <quantity-input class="quantity">
+                    <button class="quantity__button no-js-hidden" name="minus" type="button">
+                      <span class="visually-hidden">{{ 'products.product.quantity.decrease' | t: product: item.product.title | escape }}</span>
+                      {% render 'icon-minus' %}
+                    </button>
+                    <input
+                      class="quantity__input"
+                      data-quantity-variant-id="{{ item.variant.id }}"
+                      type="number"
+                      name="updates[]"
+                      value="{{ item.quantity }}"
+                      {% # theme-check-disable %}
+                      data-cart-quantity="{{ cart | item_count_for_variant: item.variant.id }}"
+                      data-cart-quantity--{{ item.variant.id }}="{{ cart | item_count_for_variant: item.variant.id }}"
+                      min="{{ item.variant.quantity_rule.min }}"
+                      {% if item.variant.quantity_rule.max != null %}
+                        max="{{ item.variant.quantity_rule.max }}"
+                      {% endif %}
+                      step="{{ item.variant.quantity_rule.increment }}"
+                      {% # theme-check-enable %}
+                      aria-label="{{ 'products.product.quantity.input_label' | t: product: item.product.title | escape }}"
+                      id="Quantity-{{ item.index | plus: 1 }}"
+                      data-index="{{ item.index | plus: 1 }}"
+                    >
+                    <button class="quantity__button no-js-hidden" name="plus" type="button">
+                      <span class="visually-hidden">{{ 'products.product.quantity.increase' | t: product: item.product.title | escape }}</span>
+                      {% render 'icon-plus' %}
+                    </button>
+                  </quantity-input>
+
+                  <div class="cart-item__totals right">
+                    <div class="loading-overlay hidden">
+                      <div class="loading-overlay__spinner">
+                        <svg
+                          aria-hidden="true"
+                          focusable="false"
+                          class="spinner"
+                          viewBox="0 0 66 66"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <circle class="path" fill="none" stroke-width="6" cx="33" cy="33" r="30"></circle>
+                        </svg>
+                      </div>
+                    </div>
+
+                    <div class="cart-items__table">
+                      <div class="js" role="status">
+                        <p class="visually-hidden" id="Cart-live-region-text" aria-live="polite" role="status"></p>
+                      </div>
+                    </div>
+
+                    <div class="cart-items__table">
+                      <span class="visually-hidden">{{ 'templates.cart.cart_page_total' | t }}</span>
+                      <div class="cart-item__price-wrapper">
+                        {%- if item.original_price != item.final_price -%}
+                          <dl class="cart-item__discounted-prices">
+                            <dt class="visually-hidden">
+                              {{ 'products.product.regular_price' | t }}
+                            </dt>
+                            <dd>
+                              <s class="cart-item__old-price price price--end">
+                                {{ item.original_price | money }}
+                              </s>
+                            </dd>
+                            <dt class="visually-hidden">
+                              {{ 'products.product.sale_price' | t }}
+                            </dt>
+                            <dd class="price price--end">
+                              {{ item.final_price | money }}
+                            </dd>
+                          </dl>
+                        {%- else -%}
+                          <span class="price price--end">
+                            {{ item.original_price | money }}
+                          </span>
+                        {%- endif -%}
+
+                        {%- if item.unit_price_measurement -%}
+                          <div class="unit-price caption">
+                            <span class="visually-hidden">{{ 'products.product.unit_price_label' | t }}</span>
+                            {{- item.unit_price | money -}}
+                            <span aria-hidden="true">/</span>
+                            <span class="visually-hidden">&nbsp;{{ 'accessibility.unit_price_separator' | t }}&nbsp;</span>
+                            {%- if item.unit_price_measurement.reference_value != 1 -%}
+                              {{- item.unit_price_measurement.reference_value -}}
+                            {%- endif -%}
+                            {{ item.unit_price_measurement.reference_unit }}
+                          </div>
+                        {%- endif -%}
+                      </div>
+                    </div>
+                  </div>
+
+                  <cart-remove-button id="Remove-{{ item.index | plus: 1 }}" data-index="{{ item.index | plus: 1 }}">
+                    <a href="{{ item.url_to_remove }}" class="button button--tertiary" aria-label="{{ 'sections.cart.remove_title' | t: title: item.title }}">
+                      {% render 'icon-remove' %}
+                    </a>
+                  </cart-remove-button>
+                </td>
+
+                <td class="small-hide text-right">
+                  <div class="loading-overlay hidden">
+                    <div class="loading-overlay__spinner">
+                      <svg
+                        aria-hidden="true"
+                        focusable="false"
+                        class="spinner"
+                        viewBox="0 0 66 66"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <circle class="path" fill="none" stroke-width="6" cx="33" cy="33" r="30"></circle>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div class="cart-items__table">
+                    <div class="js" role="status">
+                      <p class="visually-hidden" id="Cart-live-region-text" aria-live="polite" role="status"></p>
+                    </div>
+                  </div>
+
+                  <div class="cart-items__table">
+                    <span class="visually-hidden">{{ 'templates.cart.cart_page_total' | t }}</span>
+                    <div class="cart-item__price-wrapper">
+                      {%- if item.original_line_price != item.final_line_price -%}
+                        <dl class="cart-item__discounted-prices">
+                          <dt class="visually-hidden">
+                            {{ 'products.product.regular_price' | t }}
+                          </dt>
+                          <dd>
+                            <s class="cart-item__old-price price price--end">
+                              {{ item.original_line_price | money }}
+                            </s>
+                          </dd>
+                          <dt class="visually-hidden">
+                            {{ 'products.product.sale_price' | t }}
+                          </dt>
+                          <dd class="price price--end">
+                            {{ item.final_line_price | money }}
+                          </dd>
+                        </dl>
+                      {%- else -%}
+                        <span class="price price--end">
+                          {{ item.original_line_price | money }}
+                        </span>
+                      {%- endif -%}
+
+                      {%- if item.unit_price_measurement -%}
+                        <div class="unit-price caption">
+                          <span class="visually-hidden">{{ 'products.product.unit_price_label' | t }}</span>
+                          {{- item.unit_price | money -}}
+                          <span aria-hidden="true">/</span>
+                          <span class="visually-hidden">&nbsp;{{ 'accessibility.unit_price_separator' | t }}&nbsp;</span>
+                          {%- if item.unit_price_measurement.reference_value != 1 -%}
+                            {{- item.unit_price_measurement.reference_value -}}
+                          {%- endif -%}
+                          {{ item.unit_price_measurement.reference_unit }}
+                        </div>
+                      {%- endif -%}
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            {%- endfor -%}
+          </tbody>
+        </table>
+      </div>
+    {%- endif -%}
+  </div>
+</div>
